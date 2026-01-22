@@ -1,0 +1,193 @@
+{\rtf1\ansi\ansicpg950\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 import streamlit as st\
+import pandas as pd\
+import matplotlib.pyplot as plt\
+import matplotlib.ticker as mticker # \uc0\u28858 \u20102 \u26356 \u22909 \u30340 \u21051 \u24230 \u39023 \u31034 \
+import io\
+import base64\
+\
+# --- \uc0\u35373 \u23450  Matplotlib \u25903 \u25588 \u20013 \u25991 \u39023 \u31034  ---\
+# Streamlit Cloud \uc0\u38928 \u35373 \u29872 \u22659 \u36890 \u24120 \u21253 \u21547 \u35377 \u22810 \u23383 \u39636 \
+# \uc0\u22914 \u26524 \u30332 \u29694 \u20013 \u25991 \u39023 \u31034 \u28858 \u26041 \u22602 \u65292 \u21487 \u20197 \u22039 \u35430 \u35519 \u25972 \u23383 \u39636 \u21517 \u31281 \u65292 \u20363 \u22914  'Noto Sans CJK JP'\
+# \uc0\u28858 \u20102 \u36890 \u29992 \u24615 \u65292 \u36889 \u35041 \u20351 \u29992  'sans-serif'\u65292 \u35731 matplotlib\u36984 \u25799 \u21512 \u36969 \u23383 \u39636 \
+plt.rcParams['font.sans-serif'] = ['Arial Unicode MS', 'PingFang HK', 'Heiti TC', 'Noto Sans CJK JP', 'sans-serif'] \
+plt.rcParams['axes.unicode_minus'] = False # \uc0\u35299 \u27770 \u36000 \u34399 \u39023 \u31034 \u28858 \u26041 \u22602 \u30340 \u21839 \u38988 \
+\
+# --- \uc0\u25976 \u25818 \u28310 \u20633  ---\
+# \uc0\u32317 \u39636 \u25104 \u25928 \u25976 \u25818 \
+overall_data = \{\
+"\uc0\u25351 \u27161 ": ["\u20659 \u32113 \u27969 \u31243 \u32317 \u35336 ", "AI\u36628 \u21161 \u27969 \u31243 \u32317 \u35336 "],\
+"\uc0\u24037 \u26178  (\u23567 \u26178 )": [2419.0, 1750.5],\
+"AI\uc0\u31680 \u30465 \u24037 \u26178 ": [668.5, None],\
+"\uc0\u32317 \u39636 \u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 ": [27.6, None]\
+\}\
+df_overall = pd.DataFrame(overall_data)\
+\
+# \uc0\u24037 \u20316 \u39006 \u22411 \u25104 \u25928 \u25976 \u25818 \
+work_type_csv = """\uc0\u24037 \u20316 \u39006 \u22411 ,\u20659 \u32113 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 ),AI\u36628 \u21161 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 ),AI\u31680 \u30465 \u24037 \u26178  (\u23567 \u26178 ),\u24179 \u22343 \u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 \
+\uc0\u23560 \u26696 \u25552 \u26696 \u33287 \u31574 \u30053 \u35215 \u21123 ,206.0,165.0,41.0,19.9\
+\uc0\u31038 \u32676 \u20839 \u23481 \u32173 \u36939  (\u36028 \u25991 /\u25991 \u26696 ),126.0,91.5,34.5,27.4\
+\uc0\u32178 \u31449 \u20839 \u23481 \u25776 \u23531 \u33287 \u35215 \u21123 ,180.0,154.5,25.5,14.2\
+\uc0\u24433 \u38899 \u20839 \u23481 \u35069 \u20316  (\u33139 \u26412 ),199.0,154.5,44.5,22.4\
+\uc0\u35222 \u35258 \u32032 \u26448 \u29983 \u25104 ,146.0,105.0,41.0,28.1\
+\uc0\u25976 \u20301 \u20171 \u38754 \u35373 \u35336  (\u35222 \u35258 ),170.0,151.5,18.5,10.9\
+\uc0\u21697 \u29260 \u35672 \u21029 \u35373 \u35336 ,133.0,103.0,30.0,22.6\
+\uc0\u24179 \u38754 \u35373 \u35336 \u33287 \u31777 \u22577 ,26.0,23.0,3.0,11.5\
+\uc0\u21253 \u35037 \u20803 \u32032 \u35373 \u35336 ,11.0,7.0,4.0,36.4\
+\uc0\u38364 \u37749 \u35222 \u35258  (KV) \u35069 \u20316 ,256.0,155.0,101.0,39.5\
+\uc0\u29986 \u21697 \u21253 \u35037 \u35373 \u35336 ,104.0,40.0,64.0,61.5\
+\uc0\u24433 \u38899 \u20839 \u23481 \u35069 \u20316  (\u20998 \u37857 ),16.0,12.0,4.0,25.0\
+"""\
+df_work_type = pd.read_csv(io.StringIO(work_type_csv))\
+\
+# \uc0\u21934 \u19968 \u23560 \u26696 \u25104 \u25928 \u25976 \u25818 \
+single_project_csv = """\uc0\u23560 \u26696 \u21517 \u31281 ,\u24037 \u20316 \u39006 \u22411 ,\u20659 \u32113 \u27969 \u31243  (\u23567 \u26178 ),AI\u36628 \u21161 \u27969 \u31243  (\u23567 \u26178 ),AI\u31680 \u30465 \u24037 \u26178  (\u23567 \u26178 ),\u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 ,AI\u36939 \u29992 \u20839 \u23481 ,\u38989 \u22806 \u25928 \u30410 \
+\uc0\u20840 \u22283 \u38651 \u23376  \u24180 \u24230 KV \u25552 \u26696 ,\u38364 \u37749 \u35222 \u35258  (KV) \u35069 \u20316 ,88.0,40.0,48.0,54.5,AI\u29983 \u22294  (\u20154 \u29289 +\u40165 +\u20854 \u20182 \u32032 \u26448 )\u12289 \u21512 \u25104 \u22294 \u29255 ,\u28187 \u23569 \u25552 \u26696 \u33287 \u23450 \u31295 \u33853 \u24046 \u12289 \u23436 \u25972 \u21576 \u29694 \u27083 \u24819 \u30059 \u38754 \
+\uc0\u23541 \u29289 \u21253 \u35037 \u35373 \u35336 \u25552 \u26696 ,\u29986 \u21697 \u21253 \u35037 \u35373 \u35336 ,104.0,40.0,64.0,61.5,AI\u29983 \u22294  (\u35987 \u29399 \u21205 \u20316 +\u38651 \u35441 +\u30456 \u27231 )\u12289 \u21512 \u25104 \u22294 \u29255 ,\u22823 \u24133 \u28187 \u23569 \u25214 \u22294 \u26178 \u38291 \u12289 \u28187 \u23569 \u33287 \u23458 \u25142 \u28317 \u36890 \u33853 \u24046 \u12289 \u30059 \u38754 \u30452 \u25509 \u21040 \u20301 \
+\uc0\u24247 \u23527 \u36913 \u24180  KV,\u38364 \u37749 \u35222 \u35258  (KV) \u35069 \u20316 ,48.0,33.0,15.0,31.3,AI\u29983 \u25104 \u22294 \u20687 +\u20462 \u22294 ,\u21478 \u31680 \u30465 \u22806 \u37096 \u22294 \u24235 \u25505 \u36092 \u36027 \u29992 \
+\uc0\u21488 \u28771 \u31934 \u21697 \u24180 \u24230 \u25552 \u26696 ,\u23560 \u26696 \u25552 \u26696 \u33287 \u31574 \u30053 \u35215 \u21123 ,16.0,8.0,8.0,50.0,AI\u21443 \u33287 Brainstorming\u12289 \u28516 \u39166 \u25991 \u31456 \u35486 \u21477 ,\
+\uc0\u22823 \u27743 \u29983 \u37291  Case Film \u33139 \u26412 \u35069 \u20316 ,\u24433 \u38899 \u20839 \u23481 \u35069 \u20316  (\u33139 \u26412 ),76.0,50.0,26.0,34.2,AI\u36628 \u21161 \u33139 \u26412 \u30332 \u24819 \u12289 \u29983 \u25104 \u22294 \u20687 /\u24433 \u29255 \u12289 \u37197 \u27138 \u29983 \u25104 \
+"""\
+df_single_project = pd.read_csv(io.StringIO(single_project_csv))\
+\
+# --- Streamlit \uc0\u25033 \u29992 \u31243 \u24335 \u30028 \u38754  ---\
+st.set_page_config(layout="wide") # \uc0\u35373 \u23450 \u38913 \u38754 \u23532 \u24230 \
+\
+st.title("\uc0\u55357 \u56960  \u21109 \u24847 \u37096 AI\u25104 \u25928 \u22577 \u21578 \u22294 \u34920 \u29983 \u25104 \u22120 ")\
+st.markdown("### **\uc0\u33268 \u65306 \u31649 \u29702 \u23652 **")\
+st.markdown("""\
+\uc0\u26412 \u38913 \u38754 \u26088 \u22312 \u25552 \u20379 \u19968 \u20491 \u20114 \u21205 \u24335 \u24037 \u20855 \u65292 \u35731 \u24744 \u33021 \u30452 \u35264 \u22320 \u20102 \u35299 AI\u22312 \u21109 \u24847 \u37096 \u21508 \u38917 \u24037 \u20316 \u20013 \u30340 \u25033 \u29992 \u25104 \u25928 \u12290 \
+\uc0\u25105 \u20497 \u23559 \u36879 \u36942 \u25976 \u25818 \u21644 \u22294 \u34920 \u65292 \u23637 \u31034 AI\u22914 \u20309 \u28858 \u25105 \u20497 **\u22823 \u24133 \u32302 \u30701 \u24037 \u26178 \u12289 \u25552 \u21319 \u25928 \u29575 \u65292 \u20006 \u21516 \u27493 \u20778 \u21270 \u29986 \u20986 \u21697 \u36074 **\u12290 \
+""")\
+\
+st.markdown("---")\
+\
+# --- \uc0\u32317 \u39636 \u25104 \u25928 \u22294 \u34920  ---\
+st.header("1. \uc0\u32317 \u39636 \u25104 \u25928 \u65306 AI\u23566 \u20837 \u24460 \u30340 \u20840 \u38754 \u21152 \u36895 ")\
+\
+fig1, ax1 = plt.subplots(figsize=(10, 6))\
+labels_overall = df_overall["\uc0\u25351 \u27161 "].iloc[:2] # \u21482 \u21462 \u21069 \u20841 \u38917 \u29992 \u26044 \u26609 \u29376 \u22294 \
+values_overall = df_overall["\uc0\u24037 \u26178  (\u23567 \u26178 )"].iloc[:2]\
+colors_overall = ['#FF6347', '#3CB371'] # \uc0\u32005 \u33394 \u20195 \u34920 \u20659 \u32113 \u65292 \u32160 \u33394 \u20195 \u34920 AI\u36628 \u21161 \
+\
+ax1.bar(labels_overall, values_overall, color=colors_overall)\
+ax1.set_title("\uc0\u21109 \u24847 \u37096 \u25972 \u39636 \u24037 \u20316 \u25928 \u29575 \u25552 \u21319 \u65306 AI\u23566 \u20837 \u24460 \u30340 \u20840 \u38754 \u21152 \u36895 ", fontsize=16)\
+ax1.set_ylabel("\uc0\u24037 \u26178  (\u23567 \u26178 )", fontsize=12)\
+ax1.tick_params(axis='x', labelsize=10)\
+ax1.tick_params(axis='y', labelsize=10)\
+\
+# \uc0\u28155 \u21152 \u25976 \u20540 \u27161 \u31844 \
+for i, v in enumerate(values_overall):\
+ax1.text(i, v + 20, f"\{v:.1f\} \uc0\u23567 \u26178 ", ha='center', va='bottom', fontsize=10)\
+\
+total_hours_saved = df_overall.loc[0, 'AI\uc0\u31680 \u30465 \u24037 \u26178 ']\
+overall_efficiency_gain = df_overall.loc[0, '\uc0\u32317 \u39636 \u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 ']\
+\
+ax1.text(0.5, 0.9, f"AI\uc0\u31680 \u30465 \u24037 \u26178 \u65306 \{total_hours_saved:.1f\} \u23567 \u26178 ",\
+     ha='center', va='center', transform=ax1.transAxes,\
+     fontsize=12, bbox=dict(boxstyle="round,pad=0.3", fc="yellow", ec="red", lw=1))\
+ax1.text(0.5, 0.82, f"\uc0\u32317 \u39636 \u25928 \u29575 \u25552 \u21319 \u65306 \{overall_efficiency_gain:.1f\} %",\
+     ha='center', va='center', transform=ax1.transAxes,\
+     fontsize=14, color='darkgreen', weight='bold')\
+\
+st.pyplot(fig1)\
+plt.close(fig1) # \uc0\u38364 \u38281 \u22294 \u34920 \u20197 \u37323 \u25918 \u35352 \u25014 \u39636 \
+\
+st.markdown("---")\
+\
+# --- \uc0\u24037 \u20316 \u39006 \u22411 \u25104 \u25928 \u22294 \u34920  ---\
+st.header("2. \uc0\u24037 \u20316 \u39006 \u22411 \u25104 \u25928 \u65306 AI\u22312 \u21508 \u38364 \u37749 \u24037 \u20316 \u29872 \u31680 \u30340 \u21161 \u25512 \u21147 ")\
+\
+fig2, ax2 = plt.subplots(figsize=(14, 8))\
+bar_width = 0.35\
+index = range(len(df_work_type))\
+\
+bar1_wt = ax2.bar([i - bar_width/2 for i in index], df_work_type['\uc0\u20659 \u32113 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 )'], bar_width, label='\u20659 \u32113 \u27969 \u31243  (\u23567 \u26178 )', color='#FF6347')\
+bar2_wt = ax2.bar([i + bar_width/2 for i in index], df_work_type['AI\uc0\u36628 \u21161 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 )'], bar_width, label='AI\u36628 \u21161 \u27969 \u31243  (\u23567 \u26178 )', color='#3CB371')\
+\
+ax2.set_title("\uc0\u21109 \u24847 \u37096 AI\u24037 \u26178 \u23565 \u27604 \u65306 \u21508 \u38364 \u37749 \u24037 \u20316 \u39006 \u22411 \u25928 \u29575 \u25552 \u21319 \u19968 \u35261 ", fontsize=16)\
+ax2.set_xlabel("\uc0\u24037 \u20316 \u39006 \u22411 ", fontsize=12)\
+ax2.set_ylabel("\uc0\u24037 \u26178  (\u23567 \u26178 )", fontsize=12)\
+ax2.set_xticks(index)\
+ax2.set_xticklabels(df_work_type['\uc0\u24037 \u20316 \u39006 \u22411 '], rotation=45, ha='right', fontsize=10)\
+ax2.tick_params(axis='y', labelsize=10)\
+ax2.legend(fontsize=10)\
+ax2.grid(axis='y', linestyle='--', alpha=0.7)\
+\
+for i in index:\
+percentage = df_work_type.loc[i, '\uc0\u24179 \u22343 \u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 ']\
+ax2.text(i, max(df_work_type.loc[i, '\uc0\u20659 \u32113 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 )'], df_work_type.loc[i, 'AI\u36628 \u21161 \u27969 \u31243 \u32317 \u35336  (\u23567 \u26178 )']) + 5,\
+         f"\{percentage:.1f\}%", ha='center', va='bottom', fontsize=9, color='blue', weight='bold')\
+\
+st.pyplot(fig2)\
+plt.close(fig2)\
+\
+st.markdown("---")\
+\
+# --- \uc0\u21934 \u19968 \u23560 \u26696 \u25104 \u25928 \u22294 \u34920  (\u20114 \u21205 \u24335 ) ---\
+st.header("3. \uc0\u20855 \u39636 \u26696 \u20363 \u35498 \u26126 \u65306 AI\u22914 \u20309 \u23526 \u25136 \u20778 \u21270 \u12300 \u24037 \u20316 \u39006 \u22411 \u12301 ")\
+st.markdown("\uc0\u35531 \u36984 \u25799 \u19968 \u20491 \u24037 \u20316 \u39006 \u22411 \u65292 \u28982 \u24460 \u36984 \u25799 \u35442 \u39006 \u22411 \u19979 \u30340 \u23560 \u26696 \u65292 \u20358 \u26597 \u30475 AI\u23566 \u20837 \u21069 \u24460 \u30340 \u20855 \u39636 \u25104 \u25928 \u12290 ")\
+\
+# \uc0\u31721 \u36984 \u24037 \u20316 \u39006 \u22411 \
+work_types_unique = ["\uc0\u35531 \u36984 \u25799 \u24037 \u20316 \u39006 \u22411 "] + sorted(df_single_project['\u24037 \u20316 \u39006 \u22411 '].unique().tolist())\
+selected_work_type_proj = st.selectbox("\uc0\u36984 \u25799 \u24037 \u20316 \u39006 \u22411 \u65306 ", work_types_unique)\
+\
+if selected_work_type_proj != "\uc0\u35531 \u36984 \u25799 \u24037 \u20316 \u39006 \u22411 ":\
+projects_in_type = df_single_project[df_single_project['\uc0\u24037 \u20316 \u21517 \u31281 '] == selected_work_type_proj]\
+project_names = ["\uc0\u35531 \u36984 \u25799 \u23560 \u26696 "] + projects_in_type['\u23560 \u26696 \u21517 \u31281 '].tolist()\
+selected_project_name = st.selectbox("\uc0\u36984 \u25799 \u23560 \u26696 \u65306 ", project_names)\
+\
+if selected_project_name != "\uc0\u35531 \u36984 \u25799 \u23560 \u26696 ":\
+    row_proj = projects_in_type[projects_in_type['\uc0\u23560 \u26696 \u21517 \u31281 '] == selected_project_name].iloc[0]\
+\
+    fig_proj, ax_proj = plt.subplots(figsize=(10, 6))\
+    labels_proj = ["\uc0\u20659 \u32113 \u27969 \u31243 ", "AI\u36628 \u21161 \u27969 \u31243 "]\
+    values_proj = [row_proj['\uc0\u20659 \u32113 \u27969 \u31243  (\u23567 \u26178 )'], row_proj['AI\u36628 \u21161 \u27969 \u31243  (\u23567 \u26178 )']]\
+    colors_proj = ['#FF6347', '#3CB371']\
+\
+    ax_proj.bar(labels_proj, values_proj, color=colors_proj)\
+    ax_proj.set_title(f"'\{row_proj['\uc0\u24037 \u20316 \u39006 \u22411 ']\}' \u25928 \u29575 \u23526 \u20363 \u65306 AI\u21161 \u21147 \u19979 \u30340 \u26178 \u38291 \u31680 \u30465  (\{row_proj['\u23560 \u26696 \u21517 \u31281 ']\})", fontsize=14)\
+    ax_proj.set_ylabel("\uc0\u24037 \u26178  (\u23567 \u26178 )", fontsize=12)\
+    ax_proj.tick_params(axis='x', labelsize=10)\
+    ax_proj.tick_params(axis='y', labelsize=10)\
+\
+    for i_p, v_p in enumerate(values_proj):\
+        ax_proj.text(i_p, v_p + 1, f"\{v_p:.1f\} \uc0\u23567 \u26178 ", ha='center', va='bottom', fontsize=10)\
+\
+    ax_proj.text(0.5, 0.9, f"AI\uc0\u31680 \u30465 \u65306 \{row_proj['AI\u31680 \u30465 \u24037 \u26178 ']:.1f\} \u23567 \u26178 ",\
+                 ha='center', va='center', transform=ax_proj.transAxes,\
+                 fontsize=12, bbox=dict(boxstyle="round,pad=0.3", fc="yellow", ec="red", lw=1))\
+    ax_proj.text(0.5, 0.82, f"\uc0\u25928 \u29575 \u25552 \u21319 \u65306 \{row_proj['\u25928 \u29575 \u25552 \u21319 \u30334 \u20998 \u27604 ']:.1f\} %",\
+                 ha='center', va='center', transform=ax_proj.transAxes,\
+                 fontsize=14, color='darkgreen', weight='bold')\
+    if pd.notna(row_proj['\uc0\u38989 \u22806 \u25928 \u30410 ']):\
+        ax_proj.text(0.5, 0.75, f"\uc0\u38989 \u22806 \u25928 \u30410 \u65306 \{row_proj['\u38989 \u22806 \u25928 \u30410 ']\}",\
+                     ha='center', va='center', transform=ax_proj.transAxes,\
+                     fontsize=10, color='blue')\
+    \
+    st.pyplot(fig_proj)\
+    plt.close(fig_proj)\
+\
+    st.markdown(f"**\uc0\u23560 \u26696 \u20839 \u23481 \u27010 \u36848 \u65306 ** \{row_proj['\u23560 \u26696 \u20839 \u23481 \u27010 \u36848 ']\}")\
+    st.markdown(f"**AI\uc0\u36939 \u29992 \u20839 \u23481 \u65306 ** \{row_proj['AI\u36939 \u29992 \u20839 \u23481 ']\}")\
+\
+st.markdown("---")\
+st.header("\uc0\u55357 \u56960  \u32317 \u32080 \u33287 \u23637 \u26395 \u65306 \u25345 \u32396 \u21109 \u26032 \u65292 \u24341 \u38936 \u29986 \u26989 ")\
+st.markdown("""\
+**AI\uc0\u36070 \u33021 \u21109 \u24847 \u37096 \u65306 ** \
+\
+\uc0\u25105 \u20497 \u28145 \u30693 AI\u25033 \u29992 \u25361 \u25136 \u29494 \u23384  (\u22914 \u29256 \u27402 \u12289 \u28310 \u30906 \u24615 )\u12290 \u20294 \u36889 \u27491 \u26159 \u25105 \u20497 **\u25345 \u32396 \u38936 \u20808 \u30340 \u25104 \u38263 \u21205 \u33021 **\u12290 \
+\
+\uc0\u21109 \u24847 \u37096 \u24050 \u20570 \u22909 \u28310 \u20633 \u65306 \
+*   **\uc0\u28145 \u21270 AI\u25033 \u29992 \u65306 ** \u25506 \u32034 AI\u22312 \u31574 \u30053 \u33287 \u29992 \u25142 \u27934 \u23519 \u31561 \u26356 \u39640 \u38542 \u23652 \u38754 \u30340 \u25033 \u29992 \u12290 \
+*   **\uc0\u20778 \u21270 \u25903 \u25588 \u31995 \u32113 \u65306 ** \u24314 \u31435 \u26126 \u30906 \u25919 \u31574 \u33287 \u31337 \u23450 \u24037 \u20855 \u65292 \u28858 AI\u25033 \u29992 \u20445 \u39381 \u35703 \u33322 \u12290 \
+*   **\uc0\u22521 \u39178 AI\u20154 \u25165 \u65306 ** \u35731 \u27599 \u19968 \u20301 \u21109 \u24847 \u21516 \u20161 \u37117 \u33021 \u25104 \u28858 AI\u25033 \u29992 \u30340 \u23560 \u23478 \u12290 \
+\
+**\uc0\u21109 \u24847 \u37096 \u23559 \u25345 \u32396 \u36208 \u22312 AI\u25033 \u29992 \u21069 \u27839 \u65292 \u28858 \u20844 \u21496 \u21109 \u36896 \u26356 \u39640 \u20729 \u20540 \u65292 \u38799 \u22266 \u34892 \u26989 \u38936 \u20808 \u22320 \u20301 \u65281 **\
+""")}
